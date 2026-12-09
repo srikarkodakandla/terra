@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERRA — Planetary Instrument</title>
+  <meta name="description" content="A planetary instrument: live Earth, your local climate today, a calibrated climate simulator and an AI analyst. Observed numbers are sourced; projections are labelled." />
+  <meta name="theme-color" content="#050507" />
+  <link rel="icon" href="/terra/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/terra/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/terra/icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@300..600&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="/terra/assets/index-BlLN8J0L.js"></script>
+  <link rel="stylesheet" crossorigin href="/terra/assets/index-D-Bydj4L.css">
+</head>
+<body class="is-loading">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="mark" viewBox="0 0 64 64">
+        <circle class="m-planet" cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <ellipse class="m-mer" cx="32" cy="32" rx="9" ry="22" fill="none" stroke="currentColor" stroke-width="1" opacity=".7" />
+        <ellipse class="m-mer" cx="32" cy="32" rx="17" ry="22" fill="none" stroke="currentColor" stroke-width="1" opacity=".45" />
+        <path class="m-eq" d="M10 32 H54" stroke="currentColor" stroke-width="1" opacity=".7" />
+        <path class="m-horizon" d="M4 40 C 20 35, 44 35, 60 40" fill="none" stroke="#ff5b1f" stroke-width="1.6" stroke-linecap="round" />
+        <circle class="m-sun" cx="49" cy="15" r="2.6" fill="#ff5b1f" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ── Loader & entry: the loading screen is the 3D scene itself ── -->
+  <div id="loader" role="dialog" aria-label="Loading TERRA">
+    <div class="ld-hud ld-tl mono"><b>TERRA</b> · Planetary Instrument<br><span id="ld-status">Acquiring planet</span><span class="ld-blink">_</span></div>
+    <div class="ld-hud ld-tr mono"><span id="ld-clock">UTC --:--:--</span><br><span id="ld-sun">Locating the sun…</span></div>
+    <ol class="ld-hud ld-bl ld-log mono" id="ld-log"></ol>
+    <div class="ld-hud ld-br"><span class="ld-pct" id="ld-pct">000</span><small class="mono">percent<br>loaded</small></div>
+    <div class="ld-story" aria-hidden="true">
+      <div class="ld-year" id="ld-year">1850</div>
+      <div class="ld-line mono"><span id="ld-ppm">284</span> ppm CO₂ <i>·</i> <span id="ld-temp">+0.00</span> °C <i>·</i> TERRA hindcast from observed emissions</div>
+    </div>
+    <div class="ld-hold" id="ld-hold">
+      <div class="ld-hold-bar"><i id="ld-hold-fill"></i></div>
+      <span class="mono" id="hold-label">Calibrating the planet</span>
+    </div>
+    <div class="ld-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="intro-copy" id="intro-copy" aria-hidden="true"></div>
+  <button class="skip mono" id="skip" hidden>Skip intro ⟶</button>
+
+  <div class="cursor" aria-hidden="true"><div class="cursor-ring"></div><div class="cursor-dot"></div><span class="cursor-label"></span></div>
+
+  <header class="nav">
+    <a class="brand" href="#hero" data-magnetic>
+      <svg class="brand-mark"><use href="#mark" /></svg>
+      <span class="brand-word">Terra<small class="mono">2100</small></span>
+    </a>
+    <nav class="nav-links mono">
+      <a href="#today" data-hover="00">Today</a>
+      <a href="#problem" data-hover="01">Problem</a>
+      <a href="#solutions" data-hover="02">Solutions</a>
+      <a href="#engine" data-hover="03">Engine</a>
+      <a href="#sim" data-hover="04">Simulator</a>
+      <a href="#intel" data-hover="05">AI</a>
+    </nav>
+    <div class="nav-right">
+      <button class="btn btn-ghost nav-dive" data-dive data-cursor="Dive"><span class="k-idx">◎</span><span>Explore Earth</span></button>
+      <a class="btn btn-glow nav-cta" href="#sim" data-magnetic data-cursor="Steer"><span>Steer</span><i>↗</i></a>
+    </div>
+  </header>
+
+  <aside class="altimeter mono" aria-hidden="true"><div class="alt-rule"></div><div class="alt-mark" id="alt-mark"><span id="alt-label">00 Orbit</span></div></aside>
+
+  <main id="smooth">
+    <!-- ── HERO ──────────────────────────────────────────── -->
+    <section id="hero" class="section hero" data-view="hero">
+      <div class="hero-meta mono reveal"><span><span class="live-dot"></span> Live planetary instrument</span><span id="hero-utc">—</span><span>Earth · 1850 → 2100</span></div>
+      <h1 class="display split" data-split>One planet.</h1>
+      <h1 class="display split" data-split><em>One decade</em> to steer it.</h1>
+      <div class="hero-foot">
+        <p class="lede reveal">
+          TERRA is a planetary instrument. Check your local climate each day, dive from orbit down to any street in 3D,
+          and steer a calibrated Earth-system model to 2100 with an AI analyst at your side. Measured numbers are sourced.
+          Projections are labelled.
+        </p>
+        <div class="hero-ctas reveal">
+          <a href="#sim" class="btn btn-glow" data-magnetic data-cursor="Steer"><span class="k-idx">01</span><span>Steer the planet</span><i>↗</i></a>
+          <button class="btn btn-ghost" data-dive data-magnetic data-cursor="Dive"><span class="k-idx">02</span><span>Dive into Earth</span><i>◎</i></button>
+          <a href="#today" class="btn btn-ghost" data-magnetic><span class="k-idx">03</span><span>Today on Earth</span><i>↓</i></a>
+        </div>
+      </div>
+      <div class="ticker reveal" aria-label="Current state of the planet">
+        <div class="tick"><label class="mono">CO₂ in air · 2025</label><b class="mono">425.6</b><small>ppm <sup class="src" data-fact="co2_2025"></sup></small></div>
+        <div class="tick"><label class="mono">Human-caused warming</label><b class="mono">+1.37</b><small>°C <sup class="src" data-fact="warming2025"></sup></small></div>
+        <div class="tick"><label class="mono">1.5 °C budget left</label><b class="mono" id="tk-budget">—</b><small>yrs at today's rate <sup class="src" data-fact="budget15"></sup></small></div>
+        <div class="tick"><label class="mono">Current policies → 2100</label><b class="mono hot">+2.7</b><small>°C <sup class="src" data-fact="catCurrent"></sup></small></div>
+      </div>
+    </section>
+
+    <div class="wire mono" aria-label="Live wire"><div class="wire-track" id="wire-track"></div></div>
+
+    <!-- ── TODAY ─────────────────────────────────────────── -->
+    <section id="today" class="section today" data-view="today">
+      <div class="sec-num" aria-hidden="true">00</div>
+      <p class="eyebrow mono reveal"><span class="live-dot"></span> 00 — Today on Earth · <span id="td-date"></span></p>
+      <h2 class="headline split" data-split>Check the planet <em>like you check</em> the weather.</h2>
+      <div class="td-place reveal">
+        <div class="td-where"><label class="mono">Your place</label><b id="td-place-name">Not set</b><small class="mono" id="td-place-meta">Pick a place to get today's climate briefing</small></div>
+        <form class="td-search" id="td-search" autocomplete="off">
+          <input id="td-q" type="text" placeholder="Add a place: city, town, village…" aria-label="Search a place" />
+          <ul class="results" id="td-results"></ul>
+        </form>
+        <button class="btn btn-ghost" id="td-locate" data-cursor="Locate"><span class="k-idx">⌖</span><span>Use my location</span></button>
+        <button class="btn btn-ghost" id="td-dive" data-cursor="Dive"><span class="k-idx">◎</span><span>See it in 3D</span></button>
+      </div>
+      <div class="td-places mono" id="td-places"></div>
+
+      <!-- Morning brief: the one paragraph worth reading every day -->
+      <article class="td-brief reveal" id="td-brief">
+        <div class="tb-main"><p class="tb-greet mono" id="tb-greet">Your daily briefing</p><p class="tb-text" id="tb-text">Add a place to get a briefing written from today's live data.</p><div class="tb-alerts" id="tb-alerts"></div></div>
+        <div class="tb-side mono">
+          <div><label>Check-in streak</label><b id="tb-checkin">—</b></div>
+          <div class="tb-actions">
+            <button class="btn btn-glow" id="tb-share" data-cursor="Share"><span class="k-idx">↗</span><span>Share today's card</span></button>
+            <button class="btn btn-ghost" id="tb-install" hidden><span class="k-idx">⊕</span><span>Install TERRA</span></button>
+          </div>
+        </div>
+      </article>
+
+      <div class="td-grid">
+        <article class="frame td-card td-here reveal" id="td-here"><header class="frame-head mono"><span><span class="live-dot"></span> T-00 · Here & now</span><span class="td-src" id="here-src">your location</span></header><div class="td-body"><div class="here-empty"><p class="here-big">Where are you right now?</p><p class="td-sent">See the exact spot you're standing on: its name, elevation, local time, the sun and moon overhead, the weather and air, and the nearest event NASA is tracking.</p><button class="btn btn-glow" id="here-allow" data-cursor="Locate"><span class="k-idx">⌖</span><span>Show my location</span><i>↗</i></button></div></div></article>
+        <article class="frame td-card td-anom reveal" id="td-anom"><header class="frame-head mono"><span>T-01 · Today vs normal</span><span class="td-src">Open-Meteo · ERA5</span></header><div class="td-body"><p class="muted">Pick a place above.</p></div></article>
+        <article class="frame td-card td-plan reveal" id="td-plan"><header class="frame-head mono"><span>T-08 · Plan your day</span><span class="td-src">hourly forecast · CAMS</span></header><div class="td-body"><p class="muted">—</p></div></article>
+        <article class="frame td-card td-air reveal" id="td-air"><header class="frame-head mono"><span>T-02 · The air you breathe</span><span class="td-src">CAMS via Open-Meteo</span></header><div class="td-body"><p class="muted">—</p></div></article>
+        <article class="frame td-card td-uv reveal" id="td-uv"><header class="frame-head mono"><span>T-03 · Sun & heat</span><span class="td-src">Open-Meteo forecast</span></header><div class="td-body"><p class="muted">—</p></div></article>
+        <article class="frame td-card td-stripes reveal" id="td-stripes"><header class="frame-head mono"><span>T-04 · Your place, 1950 → 2025</span><span class="td-src">ERA5 reanalysis</span></header><div class="td-body"><canvas id="td-stripes-canvas"></canvas><p class="muted">Your own warming stripes, built from real reanalysis data.</p></div></article>
+        <article class="frame td-card td-events reveal" id="td-events"><header class="frame-head mono"><span>T-05 · Live Earth</span><span class="td-src">NASA EONET · USGS</span></header><div class="td-body"><p class="muted">Loading live events…</p></div></article>
+        <article class="frame td-card td-clock reveal" id="td-clock"><header class="frame-head mono"><span>T-06 · Planet clock</span><span class="td-src">estimate · GCB & IGCC</span></header><div class="td-body"></div></article>
+        <article class="frame td-card td-challenge reveal" id="td-challenge"><header class="frame-head mono"><span>T-07 · Daily Steer</span><span class="td-src" id="td-streak">streak 0</span></header><div class="td-body"></div></article>
+      </div>
+    </section>
+
+    <!-- ── DEEP DIVE: why you'd dive into the globe ───────── -->
+    <section id="dive" class="section dive" data-view="side">
+      <p class="eyebrow mono reveal"><span class="live-dot"></span> 00.2 — Deep dive</p>
+      <h2 class="headline split" data-split>Seven reasons to <em>dive in.</em></h2>
+      <p class="body reveal">Every mission flies you from orbit to the ground over real data: your own street, the disasters NASA is tracking right now, the air and heat in 44 cities this hour, the coasts most exposed to rising seas, and where the changing climate is measured.</p>
+      <div class="dive-grid" id="dive-grid"></div>
+    </section>
+
+    <!-- ── PROBLEM · Chapter 1 ───────────────────────────── -->
+    <section id="problem" class="section problem" data-view="problem">
+      <div class="sec-num" aria-hidden="true">01</div>
+      <div class="problem-inner">
+        <p class="eyebrow mono reveal">01 — The problem</p>
+        <h2 class="headline split" data-split>Everyone has seen the graphs. Almost no one has <em>held the controls.</em></h2>
+        <p class="body reveal">
+          Climate change is the defining problem of this century, and the hardest to see. It is slow, global and
+          abstract until it isn't. People argue about pathways they have never been able to test. Here is where we
+          stand, in measured numbers.
+        </p>
+        <div class="stats">
+          <article class="stat frame reveal" data-tilt>
+            <span class="stat-num"><b data-count="42.2" data-dec="1">0</b><small class="mono">Gt CO₂</small></span>
+            <h3>Emitted in 2025 <sup class="src" data-fact="emissions2025"></sup></h3>
+            <p>Fossil emissions hit a record 38.1 Gt. That is about <b id="stat-rate">1,340</b> tonnes every second.</p>
+          </article>
+          <article class="stat frame reveal" data-tilt>
+            <span class="stat-num"><b data-count="1.37" data-dec="2">0</b><small class="mono">°C</small></span>
+            <h3>Human-caused warming <sup class="src" data-fact="warming2025"></sup></h3>
+            <p>Above 1850–1900, rising about 0.27 °C per decade.</p>
+          </article>
+          <article class="stat frame reveal" data-tilt>
+            <span class="stat-num"><b data-count="130" data-dec="0">0</b><small class="mono">Gt CO₂</small></span>
+            <h3>Left for 1.5 °C <sup class="src" data-fact="budget15"></sup></h3>
+            <p>From the start of 2026 — gone in about <b id="stat-years">3</b> years at today's rate.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── PROBLEM · Chapter 2: the bathtub ─────────────────── -->
+    <section id="bathtub" class="section chapter" data-view="side">
+      <div class="chapter-grid">
+        <div class="chapter-copy">
+          <p class="eyebrow mono reveal">01.2 — Why it keeps getting worse</p>
+          <h2 class="headline split" data-split>The sky is a <em>bathtub.</em></h2>
+          <p class="body reveal">
+            CO₂ behaves like water in a tub. Emissions are the tap. Oceans and forests are the drain, and they absorb
+            roughly half of what we emit <sup class="src" data-fact="sinksHalf"></sup>. As long as the tap runs faster than
+            the drain, the level rises, <b>even if we turn the tap down</b>. CO₂ is already higher than at any time in at
+            least 2 million years <sup class="src" data-fact="co2_record"></sup>.
+          </p>
+          <div class="tub-readout mono reveal">
+            <div><label>Year</label><b id="tub-year">1850</b></div>
+            <div><label>CO₂ level</label><b id="tub-ppm">284</b><small>ppm</small></div>
+            <div><label>Tap · emissions</label><b id="tub-in">2.7</b><small>Gt/yr</small></div>
+            <div><label>Drain · sinks</label><b id="tub-out">1.2</b><small>Gt/yr</small></div>
+          </div>
+          <div class="tub-future reveal">
+            <p class="mono muted">Now turn the tap · TERRA model, 2025 → 2100</p>
+            <div class="chips">
+              <button class="chip" data-tub="current">Current policies</button>
+              <button class="chip" data-tub="pledges">All pledges</button>
+              <button class="chip" data-tub="netzero">Net zero (1.5 °C path)</button>
+            </div>
+            <p class="tub-verdict" id="tub-verdict">Keep scrolling to fill the tub from 1850 to today.</p>
+          </div>
+        </div>
+        <div class="chapter-stage frame reveal">
+          <canvas id="tub-canvas"></canvas>
+          <div class="tub-labels" id="tub-labels"></div>
+          <p class="stage-note mono">FIG. 01.2 · 3D · driven live by the TERRA carbon-cycle model</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── PROBLEM · Chapter 3 ───────────────────────────── -->
+    <section id="impacts" class="section chapter" data-view="problem">
+      <div class="problem-inner">
+        <p class="eyebrow mono reveal">01.3 — What it is already costing</p>
+        <h2 class="headline split" data-split>This isn't a future problem. <em>It's a measured one.</em></h2>
+        <div class="fact-grid">
+          <article class="fact frame reveal" data-tilt><b>+20 cm</b><h3>Sea level, 1901–2018 <sup class="src" data-fact="seaLevel"></sup></h3><p>About 10 cm of that since 1993 alone. The rate has more than doubled.</p></article>
+          <article class="fact frame reveal" data-tilt><b>4.60 M km²</b><h3>Arctic ice, Sept 2025 <sup class="src" data-fact="arcticIce2025"></sup></h3><p>10th lowest on record. The planet's white reflector is shrinking.</p></article>
+          <article class="fact frame reveal" data-tilt><b>&gt;600 M</b><h3>People outside the human climate niche <sup class="src" data-fact="niche"></sup></h3><p>About 9% of humanity already lives in conditions outside the climate we have historically lived in.</p></article>
+          <article class="fact frame reveal" data-tilt><b>−70–90%</b><h3>Coral reefs at 1.5 °C <sup class="src" data-fact="coral"></sup></h3><p>More than 99% lost at 2 °C.</p></article>
+          <article class="fact frame reveal" data-tilt><b>~2030</b><h3>When 1.5 °C is crossed <sup class="src" data-fact="cross15"></sup></h3><p>Long-term human-induced warming, at current rates.</p></article>
+          <article class="fact frame reveal" data-tilt><b>+2.7 °C</b><h3>Where current policies lead <sup class="src" data-fact="catCurrent"></sup></h3><p>All announced pledges, if fully met: 2.1 °C. The gap between them is a political choice.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SOLUTIONS ─────────────────────────────────────── -->
+    <section id="solutions" class="section chapter" data-view="side">
+      <div class="sec-num" aria-hidden="true">02</div>
+      <div class="chapter-grid reverse">
+        <div class="chapter-stage frame reveal">
+          <canvas id="pillar-canvas"></canvas>
+          <div class="pillar-labels" id="pillar-labels"></div>
+          <div class="pillar-modes chips">
+            <button class="chip active" data-pillars="2025">2025 · today</button>
+            <button class="chip" data-pillars="2050">2050 · your plan</button>
+            <button class="chip" data-pillars="2100">2100 · your plan</button>
+          </div>
+          <p class="stage-note mono">FIG. 02 · Gt CO₂/yr by sector · 2025 split approximate (IEA & GCB) <sup class="src" data-fact="power2024"></sup></p>
+        </div>
+        <div class="chapter-copy">
+          <p class="eyebrow mono reveal">02 — The solution</p>
+          <h2 class="headline split" data-split>The tools exist. What's missing is <em>speed.</em></h2>
+          <p class="body reveal">Clean technology has crossed the cost line. The question isn't whether we can, it's how fast.</p>
+          <div class="evidence">
+            <article class="ev reveal"><b>−90%</b><p>Cost of solar power, 2010–2024. 91% of new renewable projects now undercut fossil fuels. <sup class="src" data-fact="solarCost"></sup></p></article>
+            <article class="ev reveal"><b>692 GW</b><p>Renewables added in 2025, 86% of all new power capacity. <sup class="src" data-fact="renewables2025"></sup></p></article>
+            <article class="ev reveal"><b>$108</b><p>Per kWh for battery packs in 2025, down 93% since 2010. <sup class="src" data-fact="batteries"></sup></p></article>
+            <article class="ev reveal"><b>1 in 4</b><p>New cars sold in 2025 were electric (over 20 million). <sup class="src" data-fact="evs"></sup></p></article>
+            <article class="ev reveal"><b>~30%</b><p>Of fossil methane could be cut at no net cost. Methane drove about 30% of warming so far. <sup class="src" data-fact="methaneShare"></sup></p></article>
+            <article class="ev reveal"><b>−36%</b><p>Tropical primary forest loss in 2025, still 4.3 Mha, and higher than a decade ago. <sup class="src" data-fact="forests"></sup></p></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── ENGINE ────────────────────────────────────────── -->
+    <section id="engine" class="section engine" data-view="engine">
+      <div class="sec-num" aria-hidden="true">03</div>
+      <div class="engine-inner">
+        <p class="eyebrow mono reveal">03 — The engine</p>
+        <h2 class="headline split" data-split>A whole planet, simulated in <em id="perf-ms">2</em> milliseconds.</h2>
+        <div class="pipeline">
+          <svg class="pipe-line" viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 H1000" /></svg>
+          <article class="node frame reveal" data-tilt><span class="mono">E-01</span><h3>Emissions</h3><p>Eight levers reshape five sectors through adoption S-curves, with couplings: EVs are only as clean as the grid.</p></article>
+          <article class="node frame reveal" data-tilt><span class="mono">E-02</span><h3>Carbon cycle</h3><p>A 4-reservoir impulse response (Joos 2013) moves CO₂ between air, ocean and land, with a sink that weakens as it warms.</p></article>
+          <article class="node frame reveal" data-tilt><span class="mono">E-03</span><h3>Forcing</h3><p>Logarithmic CO₂ forcing (Myhre 1998) plus a simplified non-CO₂ term following IPCC AR6.</p></article>
+          <article class="node frame reveal" data-tilt><span class="mono">E-04</span><h3>Two-layer ocean</h3><p>Surface and deep ocean exchange heat (Geoffroy 2013), across IPCC's likely sensitivity range of 2.5–4 °C.</p></article>
+          <article class="node frame reveal" data-tilt><span class="mono">E-05</span><h3>Impacts</h3><p>Global-mean sea level, Arctic September ice, coral cover and people outside the human climate niche.</p></article>
+        </div>
+        <div class="validate frame reveal">
+          <div class="validate-head"><h3>Hindcast check</h3><p>The model is only given emissions. Everything else it has to reproduce from physics. Green is within 5%, amber within 10%.</p></div>
+          <table class="mono" id="validate-table"><thead><tr><th>Quantity</th><th>Observed</th><th>TERRA</th><th>Δ</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="validate frame reveal">
+          <div class="validate-head"><h3>Pathway check</h3><p>Reference scenarios against independent assessments.</p></div>
+          <table class="mono" id="pathway-table"><thead><tr><th>Scenario</th><th>Published</th><th>TERRA 2100</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SIMULATOR ─────────────────────────────────────── -->
+    <section id="sim" class="section sim" data-view="sim">
+      <div class="sim-head">
+        <p class="eyebrow mono"><span class="live-dot"></span> 04 — Simulator</p>
+        <div class="presets" role="radiogroup" aria-label="Scenario presets">
+          <button class="chip" data-preset="current" role="radio">Current policies</button>
+          <button class="chip" data-preset="targets" role="radio">2030/35 targets</button>
+          <button class="chip" data-preset="pledges" role="radio">All pledges</button>
+          <button class="chip" data-preset="netzero" role="radio">1.5 °C pathway</button>
+          <button class="chip" data-preset="moonshot" role="radio">Moonshot</button>
+          <button class="chip chip-ghost" id="share-btn" title="Copy a link to this future">⤴ Share</button>
+        </div>
+      </div>
+      <div class="challenge-bar mono" id="challenge-bar" hidden></div>
+      <div class="cockpit">
+        <aside class="panel levers" aria-label="Policy levers">
+          <header class="panel-head"><h3>Levers</h3><span class="mono muted">ambition 2025 → 2100</span></header>
+          <div id="lever-list"></div>
+        </aside>
+        <div class="verdict" aria-live="polite">
+          <div class="verdict-grade" id="v-grade">D</div>
+          <div class="verdict-temp"><span id="v-temp">+2.7</span><small>°C</small></div>
+          <div class="verdict-label mono" id="v-label">Severe</div>
+          <div class="verdict-range mono" id="v-range">likely 2.2 – 3.4 °C</div>
+        </div>
+        <aside class="panel outcomes" aria-label="Outcomes">
+          <header class="panel-head"><h3>The century</h3><span class="mono muted" id="year-readout">2100</span></header>
+          <div class="chart-card"><div class="chart-title"><span>Global warming · band = IPCC likely range</span><span class="mono" id="c-temp-val">—</span></div><canvas id="chart-temp" height="150"></canvas></div>
+          <div class="chart-card"><div class="chart-title"><span>Net CO₂ emissions</span><span class="mono" id="c-em-val">—</span></div><canvas id="chart-em" height="110"></canvas></div>
+          <div class="impacts" id="impacts"></div>
+        </aside>
+        <aside class="panel copilot" aria-label="Copilot">
+          <header class="panel-head"><h3><span class="spark">✦</span> Copilot</h3><span class="mono muted">best next move</span></header>
+          <div id="copilot-list"></div>
+        </aside>
+        <aside class="panel briefing" aria-label="Briefing">
+          <header class="panel-head"><h3>Briefing from 2100</h3><span class="mono muted" id="health">Earth health —</span></header>
+          <div id="briefing"></div>
+        </aside>
+      </div>
+      <div class="timeline">
+        <button class="play" id="play" aria-label="Play the century" data-cursor="Play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" /></svg></button>
+        <div class="scrub">
+          <input type="range" id="year" min="1850" max="2100" step="1" value="2100" aria-label="Year" />
+          <div class="scrub-labels mono"><span>1850</span><span>1900</span><span>1950</span><span class="now">2025 · now</span><span>2050</span><span>2100</span></div>
+        </div>
+        <div class="year-big"><span id="year-big">2100</span></div>
+      </div>
+    </section>
+
+    <!-- ── INTELLIGENCE ──────────────────────────────────── -->
+    <section id="intel" class="section intel" data-view="intel">
+      <div class="sec-num" aria-hidden="true">05</div>
+      <p class="eyebrow mono reveal"><span class="live-dot"></span> 05 — Intelligence</p>
+      <h2 class="headline split" data-split>Don't just watch the future. <em>Interrogate it.</em></h2>
+      <div class="intel-grid">
+        <article class="panel planner reveal">
+          <header class="panel-head"><h3>⌖ Goal-seeking planner</h3><span class="mono muted">searches hundreds of futures</span></header>
+          <p class="panel-intro">Pick a goal. The planner re-runs the whole climate model hundreds of times and finds the least-effort path from your current settings.</p>
+          <div class="plan-controls">
+            <label class="mono">Target for 2100</label>
+            <div class="chips" id="plan-target">
+              <button class="chip active" data-target="1.5">1.5 °C</button>
+              <button class="chip" data-target="1.7">1.7 °C</button>
+              <button class="chip" data-target="2.0">2.0 °C</button>
+            </div>
+            <label class="mono">Strategy</label>
+            <div class="chips" id="plan-strategy"></div>
+            <p class="plan-note muted" id="plan-note"></p>
+            <button class="btn btn-glow plan-run" id="plan-run" data-cursor="Solve"><span class="k-idx">⌖</span><span>Find my path</span><i>↗</i></button>
+          </div>
+          <div class="plan-log mono" id="plan-log" aria-live="polite"></div>
+          <div class="plan-result" id="plan-result"></div>
+        </article>
+        <article class="panel insights reveal">
+          <header class="panel-head"><h3>✦ Insights</h3><span class="mono muted">generated from your future</span></header>
+          <div id="insight-list"></div>
+          <div class="insight-actions">
+            <button class="btn btn-ghost" id="copy-brief" data-cursor="Copy"><span>Copy my climate brief</span></button>
+            <button class="btn btn-ghost" id="download-brief"><span>Download .txt</span></button>
+          </div>
+        </article>
+        <article class="panel ask reveal">
+          <header class="panel-head"><h3><span class="ai-orb"></span> Ask TERRA</h3><span class="mono muted">Claude · grounded in the model</span></header>
+          <div class="chat" id="chat" aria-live="polite">
+            <div class="msg bot"><p>Ask me anything about the climate, or about the future you just built. I answer by running the TERRA model and checking the sourced fact sheet. If I don't have the data, I'll say so.</p></div>
+          </div>
+          <div class="suggestions" id="suggestions">
+            <button class="chip">What would a 10-year delay cost?</button>
+            <button class="chip">Get me to 1.5 °C without carbon removal</button>
+            <button class="chip">Why does methane matter so much?</button>
+            <button class="chip">Explain my 2100 in plain words</button>
+          </div>
+          <form class="chat-input" id="chat-form">
+            <input id="chat-text" type="text" placeholder="Ask about any climate pathway…" autocomplete="off" />
+            <button class="send" type="submit" aria-label="Send" data-cursor="Ask">↑</button>
+          </form>
+          <details class="key-box" id="key-box">
+            <summary class="mono">Anthropic API key <span id="key-status"></span></summary>
+            <p class="muted">Ask TERRA runs on Claude using your own key. It's stored only in this browser (localStorage) and sent straight to api.anthropic.com. Get one at console.anthropic.com.</p>
+            <div class="key-row"><input id="key-input" type="password" placeholder="sk-ant-…" autocomplete="off" /><button class="chip" id="key-save">Save</button><button class="chip chip-ghost" id="key-clear">Forget</button></div>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SOURCES & LIMITS ───────────────────────────────── -->
+    <section id="sources" class="section sources" data-view="end">
+      <div class="sec-num" aria-hidden="true">06</div>
+      <p class="eyebrow mono reveal">06 — Sources & honesty</p>
+      <h2 class="headline split" data-split>What's measured, what's modelled, <em>and what's art.</em></h2>
+      <div class="honesty reveal">
+        <div class="frame"><h3>Observed</h3><p>Numbers with a source marker are measurements or published assessments, checked December 2026. "Today" cards and the explorer use live data from Open-Meteo (ERA5, CAMS, forecast models), NASA EONET, USGS and OpenStreetMap.</p></div>
+        <div class="frame"><h3>Modelled</h3><p>Everything in the simulator, insights, planner and Daily Steer is TERRA model output, an educational model and not a forecast. It shows global means only: no regions, costs or politics. Lever effects are stylised assumptions.</p></div>
+        <div class="frame"><h3>Illustrative</h3><p>The orbital globe uses NASA Blue Marble and Black Marble imagery with real coastlines. Cloud cover, heat glow, CO₂ haze and shoreline glow are artistic cues, not data.</p></div>
+      </div>
+      <ol class="source-list mono reveal" id="source-list"></ol>
+    </section>
+
+    <!-- ── END ───────────────────────────────────────────── -->
+    <section id="end" class="section end" data-view="end">
+      <h2 class="display split" data-split>The future isn't written.</h2>
+      <h2 class="display split" data-split><em>It's simulated, then chosen.</em></h2>
+      <div class="end-ctas reveal">
+        <a href="#sim" class="btn btn-glow" data-magnetic><span class="k-idx">→</span><span>Build your 2100</span><i>↗</i></a>
+        <button class="btn btn-ghost" data-dive data-magnetic><span class="k-idx">◎</span><span>Explore Earth</span></button>
+      </div>
+      <footer class="foot mono">
+        <span>TERRA · open educational instrument · not a forecast</span>
+        <span>Imagery NASA GIBS · EOX Sentinel-2 cloudless · Map data © OpenStreetMap contributors · OpenFreeMap · Weather & climate Open-Meteo.com (CC BY 4.0)</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ── EXPLORER: dive into the globe ─────────────────────── -->
+  <div id="explorer" class="explorer" aria-hidden="true">
+    <div id="map"></div>
+    <div class="xp-hud" id="xp-hud">
+      <header class="xp-top">
+        <div class="xp-left"><button class="xp-back" id="xp-back" data-cursor="Orbit"><span>←</span> Orbit</button><button class="xp-back xp-mbtn" id="xp-missions-btn" data-cursor="Missions"><span>◎</span> Missions</button></div>
+        <form class="xp-search" id="xp-search" autocomplete="off">
+          <span class="mono">⌕</span><input id="xp-q" placeholder="Search any place on Earth" aria-label="Search places" /><kbd class="mono">/</kbd>
+          <ul class="results" id="xp-results"></ul>
+        </form>
+        <div class="xp-seg mono" id="xp-modes" role="radiogroup" aria-label="Map style">
+          <button class="active" data-mode="atlas" role="radio">Atlas</button>
+          <button data-mode="satellite" role="radio">Satellite</button>
+          <button data-mode="night" role="radio">Night</button>
+        </div>
+      </header>
+
+      <nav class="xp-tools mono" aria-label="Map tools">
+        <button id="xp-zin" title="Zoom in">+</button>
+        <button id="xp-zout" title="Zoom out">−</button>
+        <button id="xp-north" title="Reset north"><i id="xp-compass">↑</i></button>
+        <button id="xp-3d" title="Toggle 3D tilt">3D</button>
+        <button id="xp-orbit" title="Orbit the view">⟲</button>
+        <button id="xp-layers-btn" title="Layers">≡</button>
+        <button id="xp-tour-btn" title="Guided tour" class="tour">▶</button>
+      </nav>
+
+      <aside class="xp-pop mono" id="xp-layers" hidden>
+        <header>Layers</header>
+        <label><input type="checkbox" data-layer="daynight" checked /> Day & night, live</label>
+        <label><input type="checkbox" data-layer="terrain" checked /> 3D terrain</label>
+        <label><input type="checkbox" data-layer="buildings" checked /> 3D buildings</label>
+        <label><input type="checkbox" data-layer="borders" checked /> Borders</label>
+        <label><input type="checkbox" data-layer="labels" checked /> Labels</label>
+        <label><input type="checkbox" data-layer="events" checked /> Live events · NASA EONET</label>
+        <label><input type="checkbox" data-layer="quakes" /> Earthquakes M4.5+ · USGS</label>
+        <label title="Land 0–10 m above sea level from the terrain model. A standard exposure zone, not a flood forecast."><input type="checkbox" data-layer="lowcoast" /> Low coast · land &lt; 10 m</label>
+        <header>Fly to</header>
+        <div class="xp-places" id="xp-tour"></div>
+      </aside>
+
+      <aside class="xp-missions" id="xp-missions" hidden>
+        <p class="mono xm-kick">Deep-dive missions · press 1–7</p>
+        <h3>What do you want to see?</h3>
+        <div id="xp-mlist"></div>
+      </aside>
+      <div class="xp-mbar mono" id="xp-mbar" hidden>
+        <span class="mb-dot"></span><b id="mb-title">Mission</b><span id="mb-step">—</span>
+        <button id="mb-prev" title="Previous (←)">←</button><button id="mb-auto">Pause</button><button id="mb-next" title="Next (→)">→</button><button id="mb-stop">End</button>
+      </div>
+      <aside class="xp-dossier" id="xp-dossier" hidden></aside>
+      <div class="xp-caption" id="xp-caption" aria-live="polite"></div>
+
+      <footer class="xp-foot mono">
+        <div class="xp-readout" id="xp-readout">—</div>
+        <div class="xp-time" id="xp-time">
+          <span id="xp-sun">☀ —</span>
+          <input type="range" id="xp-hour" min="-12" max="12" step="0.25" value="0" aria-label="Time of day offset" />
+          <button id="xp-now">Now</button>
+        </div>
+        <div class="xp-legend" id="xp-legend"></div>
+      </footer>
+    </div>
+    <div class="xp-flash" id="xp-flash"></div>
+  </div>
+
+  <!-- You-are-here label that tracks the pin on the orbital globe -->
+  <div class="home-pin mono" id="home-pin" aria-hidden="true"><i></i><span>You are here</span><b id="home-pin-name"></b></div>
+
+  <!-- Location consent: shown once, explains exactly what happens -->
+  <div class="consent" id="consent" role="dialog" aria-modal="true" aria-labelledby="consent-title" hidden>
+    <div class="consent-card">
+      <p class="mono consent-kick"><span class="live-dot"></span> Here & now</p>
+      <h3 id="consent-title">Show the planet from <em>where you stand?</em></h3>
+      <p>TERRA can open on your exact location: its name, elevation and local time, the sun and moon overhead, today's weather and air, how your place has warmed since 1950, and the nearest event NASA is tracking. A pin marks you on the globe.</p>
+      <p class="consent-fine mono">Your location stays in this browser. It is sent only to Open-Meteo (weather, air, climate history) and OpenStreetMap Nominatim (place name), at neighbourhood precision.</p>
+      <div class="consent-actions">
+        <button class="btn btn-glow" id="consent-yes"><span class="k-idx">⌖</span><span>Show my location</span><i>↗</i></button>
+        <button class="btn btn-ghost" id="consent-no"><span>Not now</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tooltip mono" id="tooltip" role="tooltip"></div>
+  <div class="toast mono" id="toast" role="status"></div>
+</body>
+</html>
