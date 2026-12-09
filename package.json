@@ -1,0 +1,26 @@
+{
+  "name": "terra-2100",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TERRA 2100 — steer the planet. A real-time, physics-based climate simulator wrapped in a cinematic 3D experience.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5273",
+    "build": "vite build",
+    "preview": "vite preview --port 5273",
+    "test": "node tests/model.test.js && node tests/ai.test.js && node tests/daily.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "d3-geo": "^3.1.2",
+    "gsap": "^3.12.5",
+    "lenis": "^1.1.13",
+    "maplibre-gl": "^5.24.1",
+    "three": "^0.170.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
